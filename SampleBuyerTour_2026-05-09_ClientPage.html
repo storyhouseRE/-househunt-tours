@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sasha & Kelley's Home Tour · Story House Real Estate</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin=""/>
+
+<style>
+  :root {
+    --charcoal: #343F55;
+    --slate: #64778E;
+    --lightgray: #D1D1D1;
+    --rose: #B86B8E;
+    --rose-soft: #D9B0C0;
+    --cream: #FAF8F5;
+    --white: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    background: var(--cream);
+    color: var(--charcoal);
+    line-height: 1.55;
+    padding: 0 0 80px;
+  }
+  header.page-header {
+    background: var(--white);
+    color: var(--charcoal);
+    padding: 36px 24px 32px;
+    text-align: center;
+    border-bottom: 4px solid var(--rose);
+  }
+  header.page-header .logo {
+    max-width: 360px;
+    max-height: 135px;
+    margin-bottom: 20px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  header.page-header .brand-fallback {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+    letter-spacing: 0.18em;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate);
+    margin-bottom: 8px;
+  }
+  header.page-header h1 {
+    font-family: ui-serif, Georgia, Cambria, serif;
+    font-size: 36px;
+    font-weight: normal;
+    color: var(--charcoal);
+    margin-bottom: 4px;
+  }
+  header.page-header .subhead {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    color: var(--slate);
+  }
+  .container { max-width: 960px; margin: 32px auto; padding: 0 16px; }
+  .intro {
+    background: var(--white);
+    border-left: 4px solid var(--rose);
+    padding: 20px 24px;
+    margin-bottom: 28px;
+    box-shadow: 0 2px 8px rgba(52,63,85,0.06);
+  }
+  .intro p { font-size: 15px; color: var(--charcoal); }
+  .intro p + p { margin-top: 8px; }
+
+  .map-section {
+    background: var(--white);
+    margin-bottom: 32px;
+    box-shadow: 0 2px 12px rgba(52,63,85,0.08);
+    border: 1px solid var(--lightgray);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .map-section .map-header {
+    background: var(--charcoal);
+    color: var(--white);
+    padding: 14px 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .map-section .map-header a {
+    color: var(--rose-soft);
+    text-decoration: none;
+    font-size: 12px;
+    border: 1px solid var(--rose-soft);
+    padding: 4px 10px;
+    border-radius: 3px;
+    transition: all 0.2s;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .map-section .map-header a:hover {
+    background: var(--rose);
+    color: white;
+    border-color: var(--rose);
+  }
+  #tour-map {
+    width: 100%;
+    height: 460px;
+  }
+
+  /* Custom numbered map pins */
+  .tour-pin {
+    background: var(--rose);
+    color: white;
+    border: 3px solid white;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: bold;
+    font-size: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .leaflet-popup-content-wrapper {
+    border-radius: 4px;
+  }
+  .leaflet-popup-content {
+    font-family: ui-serif, Georgia, serif;
+    margin: 12px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .leaflet-popup-content .pop-stop {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--rose);
+    font-weight: 600;
+  }
+  .leaflet-popup-content .pop-address {
+    font-size: 14px;
+    color: var(--charcoal);
+    font-weight: bold;
+    margin: 2px 0 4px;
+  }
+  .leaflet-popup-content .pop-meta {
+    color: var(--slate);
+    font-size: 12px;
+  }
+  .leaflet-popup-content .pop-meta strong {
+    color: var(--rose);
+  }
+
+  .stop-card {
+    background: var(--white);
+    margin-bottom: 24px;
+    box-shadow: 0 2px 12px rgba(52,63,85,0.08);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--lightgray);
+  }
+  .stop-header {
+    background: var(--charcoal);
+    color: var(--white);
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .stop-num {
+    background: var(--rose);
+    color: var(--white);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    flex-shrink: 0;
+  }
+  .stop-title-block { flex: 1; min-width: 0; }
+  .stop-address {
+    font-family: ui-serif, Georgia, serif;
+    font-size: 19px;
+    font-weight: normal;
+  }
+  .stop-window {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    color: var(--lightgray);
+    margin-top: 2px;
+  }
+  .stop-body { padding: 20px 24px 24px; }
+  .stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--lightgray);
+  }
+  .stat { display: flex; flex-direction: column; }
+  .stat-label {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--slate);
+    margin-bottom: 2px;
+  }
+  .stat-value {
+    font-family: ui-serif, Georgia, serif;
+    font-size: 16px;
+    color: var(--charcoal);
+  }
+  .stat-value.price { color: var(--rose); font-weight: bold; }
+  .stat-value.dom-flag { color: var(--rose); font-weight: bold; }
+  .toggle-details {
+    background: none;
+    border: 1px solid var(--slate);
+    color: var(--slate);
+    padding: 6px 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    margin-bottom: 16px;
+    transition: all 0.2s;
+  }
+  .toggle-details:hover { background: var(--slate); color: var(--white); }
+  .details-panel {
+    display: none;
+    background: var(--cream);
+    padding: 16px 18px;
+    border-radius: 3px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .details-panel.open { display: block; }
+  .details-panel h4 {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--rose);
+    margin: 12px 0 4px;
+  }
+  .details-panel h4:first-child { margin-top: 0; }
+  .details-panel p { color: var(--charcoal); }
+  .schools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px 16px;
+    margin-top: 4px;
+  }
+  .school-item { font-size: 13px; }
+  .school-item .lvl {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--slate);
+    letter-spacing: 0.05em;
+  }
+  .neighborhood-info {
+    background: var(--white);
+    border-left: 3px solid var(--slate);
+    padding: 10px 14px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--charcoal);
+  }
+  .rating-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .rating-label {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--slate);
+  }
+  .stars { display: inline-flex; gap: 4px; }
+  .star {
+    cursor: pointer;
+    font-size: 24px;
+    color: var(--lightgray);
+    transition: color 0.15s;
+    user-select: none;
+  }
+  .star.active { color: var(--rose); }
+  .star:hover { color: var(--rose); opacity: 0.7; }
+  .pros-cons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 600px) { .pros-cons { grid-template-columns: 1fr; } }
+  .pc-block label {
+    display: block;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--slate);
+    margin-bottom: 4px;
+  }
+  .pc-block label.pros { color: #5A8C6F; }
+  .pc-block label.cons { color: #A86060; }
+  .pc-block textarea {
+    width: 100%;
+    min-height: 70px;
+    border: 1px solid var(--lightgray);
+    padding: 8px 10px;
+    font-family: ui-serif, Georgia, serif;
+    font-size: 14px;
+    resize: vertical;
+    border-radius: 3px;
+    background: var(--cream);
+  }
+  .pc-block textarea:focus { outline: 2px solid var(--rose); outline-offset: -1px; }
+  .summary-bar {
+    position: sticky;
+    bottom: 0;
+    background: var(--charcoal);
+    color: var(--white);
+    padding: 16px 24px;
+    text-align: center;
+    margin-top: 32px;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.15);
+  }
+  .summary-bar button {
+    background: var(--rose);
+    color: var(--white);
+    border: none;
+    padding: 10px 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 3px;
+    margin: 0 6px;
+    letter-spacing: 0.05em;
+  }
+  .summary-bar button:hover { opacity: 0.9; }
+  .summary-bar button.secondary { background: transparent; border: 1px solid var(--lightgray); }
+  footer.page-footer {
+    text-align: center;
+    padding: 24px 16px;
+    color: var(--slate);
+    font-size: 13px;
+    font-family: ui-serif, Georgia, serif;
+    line-height: 1.7;
+  }
+  .copy-output {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--white);
+    border: 2px solid var(--charcoal);
+    padding: 24px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .copy-output.open { display: block; }
+  .copy-output textarea {
+    width: 100%;
+    min-height: 300px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    padding: 12px;
+    border: 1px solid var(--lightgray);
+  }
+  .copy-output button { margin-top: 12px; margin-right: 8px; }
+  .copy-output .close-btn { float: right; }
+  .overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+  }
+  .overlay.open { display: block; }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <img src="https://cdn1.brivityidx.com/assets/images/agent-photos/1/3/8/13862763/23116_ba9cd3b96f6489c3.png" alt="Story House Real Estate" class="logo" onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='block';">
+  <div class="brand-fallback" id="brand-fallback" style="display:none;">STORY HOUSE REAL ESTATE</div>
+  <h1>Sasha &amp; Kelley's Home Tour</h1>
+  <div class="subhead">Saturday, May 9, 2026 · 6 homes · with Sasha Tripp</div>
+</header>
+
+<div class="container">
+
+  <div class="intro">
+    <p><strong>Welcome to your tour day, Sasha &amp; Kelley!</strong> The homes below are listed in the order we'll visit them, starting at <strong>1:00 PM</strong>.</p>
+    <p>Hover over any pin on the map to see the address, or tap <em>"More details"</em> on any home below for full info, schools, and neighborhood notes. As we go, leave yourself some pros, cons, and a star rating — when we're done, hit <em>"Copy My Notes"</em> at the bottom to save everything to email or text.</p>
+  </div>
+
+  <div class="map-section">
+    <div class="map-header">
+      <span>Your Driving Route — 6 stops</span>
+      <a href="https://www.google.com/maps/dir/715+Elliott+Ave%2C+Charlottesville%2C+VA+22902/1404+Early+St%2C+Charlottesville%2C+VA+22902/1641+Meridian+St%2C+Charlottesville%2C+VA+22902/730+5th+St+SW%2C+Charlottesville%2C+VA+22902/1616+Mulberry+Ave%2C+Charlottesville%2C+VA+22903/1147+Meriwether+St%2C+Charlottesville%2C+VA+22902" target="_blank" rel="noopener">Open driving directions →</a>
+    </div>
+    <div id="tour-map"></div>
+  </div>
+
+  <div id="stops"></div>
+
+</div>
+
+<div class="summary-bar">
+  <button onclick="generateSummary()">📋 Copy My Notes</button>
+  <button class="secondary" onclick="window.print()">🖨️ Print</button>
+</div>
+
+<footer class="page-footer">
+  Story House Real Estate · Generated by Story House Custom Tour Planner<br>
+  2110 Ivy Road · Charlottesville, VA 22903
+</footer>
+
+<div class="overlay" id="overlay" onclick="closeSummary()"></div>
+<div class="copy-output" id="copyOutput">
+  <button class="close-btn secondary" onclick="closeSummary()" style="background:none;border:1px solid #64778E;color:#64778E;padding:4px 10px;cursor:pointer;">✕</button>
+  <h3 style="margin-bottom:12px;color:#343F55;font-family:ui-serif,Georgia,serif;">Sasha &amp; Kelley's Tour Notes</h3>
+  <p style="font-size:13px;color:#64778E;margin-bottom:12px;font-family:ui-serif,Georgia,serif;">Copy this and paste it into an email or text to keep your notes.</p>
+  <textarea id="summaryText" readonly></textarea>
+  <button onclick="copyToClipboard()">Copy to Clipboard</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""></script>
+
+<script>
+const homes = [
+  { stop: 1, address: "715 Elliott Ave", city: "Charlottesville VA 22902",
+    lat: 38.0245, lon: -78.4763,
+    window: "12:30–1:30 PM", arrive: "1:00 PM",
+    mls: "675805", price: "$350,000", beds: "3", baths: "1.5",
+    sqft: "1,116 + 672 BG", year: "1945", lot: "0.13 ac", dom: 21,
+    subdivision: "Belmont", taxes: "$3,523",
+    elem: "Summit", middle: "Charlottesville Middle", high: "Charlottesville",
+    publicRemarks: "3 bedroom, 1.5 bath ready for your personal touch. 1,116 sqft with full basement. Original arched doorways and hardwood floors throughout. Large partially fenced back yard, perfect for gardening or pets. Centrally located in the heart of Belmont. Sold As-Is, but inspections welcome.",
+    neighborhood: "Belmont — vibrant, walkable neighborhood just south of the Downtown Mall. Known for its mix of historic cottages, locally-owned restaurants (Mas, Tavola, Belle), and Belmont Park. One of the most popular in-town neighborhoods for first-time buyers and young professionals.",
+    walkScore: "Walkable — about 15 min walk to Downtown Mall." },
+  { stop: 2, address: "1404 Early St", city: "Charlottesville VA 22902",
+    lat: 38.0205, lon: -78.4719,
+    window: "1:05–2:05 PM", arrive: "1:35 PM",
+    mls: "674636", price: "$399,000", beds: "2", baths: "1",
+    sqft: "1,064", year: "1925", lot: "0.15 ac", dom: 57,
+    subdivision: "Belmont", taxes: "$3,600",
+    elem: "Jackson-Via", middle: "Charlottesville Middle", high: "Charlottesville",
+    publicRemarks: "Charming bungalow-style home with easy one-level living in highly desirable Belmont. Walking distance to Belmont Park and the Rivanna Trail. Beautiful hardwood floors throughout. Rear enclosed porch is versatile for relaxing or hobbies.",
+    neighborhood: "Belmont (south end) — a quieter pocket of Belmont with bungalows and easy access to the Rivanna Trail and Belmont Park. Slightly less walking distance to the Downtown Mall than central Belmont, but trades that for green space.",
+    walkScore: "Quiet street, walkable to Belmont Park (5 min)." },
+  { stop: 3, address: "1641 Meridian St", city: "Charlottesville VA 22902",
+    lat: 38.0155, lon: -78.4685,
+    window: "1:40–2:40 PM", arrive: "2:10 PM",
+    mls: "669524", price: "$399,000", beds: "4", baths: "2",
+    sqft: "1,944 + 72 BG", year: "1964", lot: "0.23 ac", dom: 177,
+    subdivision: "Belmont / Rolling Hills", taxes: "(see MLS)",
+    elem: "Jackson-Via", middle: "Charlottesville Middle", high: "Charlottesville",
+    publicRemarks: "Excellent investment opportunity. Updated 4BR/2BA on a quiet cul-de-sac. New furnace, architectural roof, hardwood floors, flexible spaces. Finished basement apartment with private entrance — great for rental income, guests, or multi-gen living. Spacious deck overlooks fenced backyard with direct trail access.",
+    neighborhood: "Rolling Hills (off Avon St south of Belmont) — quiet residential pocket with mid-century homes on larger lots. Less walkable than central Belmont but more space and trail access. Cul-de-sac location adds privacy.",
+    walkScore: "Car-dependent. Direct trail access from yard. ~5 min drive to Downtown." },
+  { stop: 4, address: "730 5th St SW", city: "Charlottesville VA 22902",
+    lat: 38.0188, lon: -78.4915,
+    window: "2:15–3:15 PM", arrive: "2:47 PM",
+    mls: "674293", price: "$394,000", beds: "3", baths: "2",
+    sqft: "1,110", year: "1999", lot: "0.31 ac", dom: 52,
+    subdivision: "5th Street Flats", taxes: "$2,871",
+    elem: "Jackson-Via", middle: "Charlottesville Middle", high: "Charlottesville",
+    publicRemarks: "Less than 5 minutes from Downtown Charlottesville. Unique opportunity for single-family homeowners or investors. 3BR/2BA single-level living with cozy layout. Spacious backyard, sense of privacy while still in the city. NOTE: Engineer plat for 8 new construction units available on request.",
+    neighborhood: "5th Street SW — area is in transition with the 5th Street Station retail/grocery hub nearby. Quick access to I-64 and Downtown. The .31 acre lot is unusually large for in-town and offers dev potential per listing.",
+    walkScore: "Driving-oriented. 5 min to Downtown, 2 min to 5th Street Station." },
+  { stop: 5, address: "1616 Mulberry Ave", city: "Charlottesville VA 22903",
+    lat: 38.0265, lon: -78.5085,
+    window: "2:55–3:55 PM", arrive: "3:23 PM",
+    mls: "674132", price: "$360,000", beds: "2", baths: "1",
+    sqft: "984", year: "1951", lot: "0.10 ac", dom: 57,
+    subdivision: "Near UVA", taxes: "$3,239",
+    elem: "Tall Oaks", middle: "Charlottesville Middle", high: "Charlottesville",
+    publicRemarks: "Detached home near UVA in a residential area. Lots of options for starter, investor, or downsizer. New heat pump 2025, new electrical panel 2025, all-new kitchen 2023, new roof 2018. Hard surface flooring throughout. Cozy backyard and covered off-street parking.",
+    neighborhood: "JPA / Mulberry — a quiet residential pocket just south of UVA grounds. Popular with UVA staff, grad students, and investors. Easy walk/bike to UVA hospital and central grounds.",
+    walkScore: "Walkable to UVA central grounds (~10 min). Very bike-friendly." },
+  { stop: 6, address: "1147 Meriwether St", city: "Charlottesville VA 22902",
+    lat: 38.0395, lon: -78.4715,
+    window: "3:30–4:30 PM", arrive: "4:01 PM",
+    mls: "675938", price: "$395,000", beds: "2", baths: "1",
+    sqft: "786 + 786 BG", year: "1949", lot: "0.15 ac", dom: 19,
+    subdivision: "Martha Jefferson", taxes: "$4,031",
+    elem: "Sunrise", middle: "Charlottesville Middle", high: "Charlottesville",
+    publicRemarks: "Adorable cottage one mile from Downtown Mall and Ting Pavilion. Quiet, dead-end street with rare privacy in a central location. Sun-filled rooms. Full of charm and character. Basement has 3 windows and walkout door — finishing potential. Seller offering 1-year home warranty with acceptable offer.",
+    neighborhood: "Martha Jefferson / Little High area — beloved historic in-town pocket with tree-lined streets and proximity to Downtown, the hospital district, and Riverview Park. Quiet feel with quick city access.",
+    walkScore: "Walkable to Downtown (~20 min) and Riverview Park." }
+];
+
+// === Build the Leaflet map ===
+// Center on the centroid of all homes
+const centerLat = homes.reduce((s,h) => s + h.lat, 0) / homes.length;
+const centerLon = homes.reduce((s,h) => s + h.lon, 0) / homes.length;
+
+const map = L.map('tour-map').setView([centerLat, centerLon], 13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+// Custom numbered pin icon
+function numberedPin(num) {
+  return L.divIcon({
+    className: '',
+    html: `<div class="tour-pin">${num}</div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    popupAnchor: [0, -18]
+  });
+}
+
+// Add a pin for each home
+const bounds = [];
+homes.forEach(h => {
+  const marker = L.marker([h.lat, h.lon], {
+    icon: numberedPin(h.stop),
+    title: `Stop ${h.stop}: ${h.address}`
+  }).addTo(map);
+
+  marker.bindPopup(`
+    <div class="pop-stop">Stop ${h.stop} · ${h.window}</div>
+    <div class="pop-address">${h.address}</div>
+    <div class="pop-meta"><strong>${h.price}</strong> · ${h.beds}BR/${h.baths}BA · ${h.sqft} sqft<br>
+    Built ${h.year} · ${h.dom} days on market</div>
+  `);
+
+  // Tooltip on hover (for desktop)
+  marker.bindTooltip(`<strong>Stop ${h.stop}</strong>: ${h.address}`, {
+    direction: 'top',
+    offset: [0, -18]
+  });
+
+  bounds.push([h.lat, h.lon]);
+});
+
+// Draw a polyline connecting them in tour order
+const routeLine = L.polyline(bounds, {
+  color: '#B86B8E',
+  weight: 3,
+  opacity: 0.7,
+  dashArray: '8, 6'
+}).addTo(map);
+
+// Fit map to all pins
+map.fitBounds(bounds, { padding: [40, 40] });
+
+// === Build the stop cards ===
+const stopsContainer = document.getElementById('stops');
+const ratings = {};
+const notes = {};
+
+homes.forEach(h => {
+  ratings[h.stop] = 0;
+  notes[h.stop] = { pros: '', cons: '' };
+
+  const domClass = h.dom > 90 ? 'stat-value dom-flag' : 'stat-value';
+
+  const card = document.createElement('div');
+  card.className = 'stop-card';
+  card.innerHTML = `
+    <div class="stop-header">
+      <div class="stop-num">${h.stop}</div>
+      <div class="stop-title-block">
+        <div class="stop-address">${h.address}</div>
+        <div class="stop-window">Showing window: ${h.window} · Est. arrival ${h.arrive}</div>
+      </div>
+    </div>
+    <div class="stop-body">
+      <div class="stat-row">
+        <div class="stat"><span class="stat-label">Price</span><span class="stat-value price">${h.price}</span></div>
+        <div class="stat"><span class="stat-label">Beds / Baths</span><span class="stat-value">${h.beds} / ${h.baths}</span></div>
+        <div class="stat"><span class="stat-label">SqFt</span><span class="stat-value">${h.sqft}</span></div>
+        <div class="stat"><span class="stat-label">Year Built</span><span class="stat-value">${h.year}</span></div>
+        <div class="stat"><span class="stat-label">Lot</span><span class="stat-value">${h.lot}</span></div>
+        <div class="stat"><span class="stat-label">Days on Market</span><span class="${domClass}">${h.dom}</span></div>
+        <div class="stat"><span class="stat-label">MLS#</span><span class="stat-value">${h.mls}</span></div>
+      </div>
+
+      <button class="toggle-details" onclick="toggleDetails(${h.stop})">+ More details</button>
+
+      <div class="details-panel" id="details-${h.stop}">
+        <h4>About this home</h4>
+        <p>${h.publicRemarks}</p>
+        <h4>Schools</h4>
+        <div class="schools-grid">
+          <div class="school-item"><div class="lvl">Elementary</div>${h.elem}</div>
+          <div class="school-item"><div class="lvl">Middle</div>${h.middle}</div>
+          <div class="school-item"><div class="lvl">High</div>${h.high}</div>
+        </div>
+        <h4>Neighborhood</h4>
+        <div class="neighborhood-info">${h.neighborhood}<br><br><strong>Walk/Drive:</strong> ${h.walkScore}</div>
+        <h4>Annual Taxes</h4>
+        <p>${h.taxes}</p>
+        ${h.dom > 90 ? `<h4>On the market for ${h.dom} days</h4><p>This one's been listed a while — sellers may be more open to negotiation. Worth keeping in mind.</p>` : ''}
+      </div>
+
+      <div class="rating-row">
+        <span class="rating-label">Your rating:</span>
+        <div class="stars" data-stop="${h.stop}">
+          ${[1,2,3,4,5].map(n => `<span class="star" data-val="${n}" onclick="setRating(${h.stop}, ${n})">★</span>`).join('')}
+        </div>
+      </div>
+
+      <div class="pros-cons">
+        <div class="pc-block">
+          <label class="pros">▲ Pros / What you loved</label>
+          <textarea data-stop="${h.stop}" data-field="pros" oninput="updateNote(${h.stop}, 'pros', this.value)"></textarea>
+        </div>
+        <div class="pc-block">
+          <label class="cons">▼ Cons / Concerns</label>
+          <textarea data-stop="${h.stop}" data-field="cons" oninput="updateNote(${h.stop}, 'cons', this.value)"></textarea>
+        </div>
+      </div>
+    </div>
+  `;
+  stopsContainer.appendChild(card);
+});
+
+function toggleDetails(stopNum) {
+  const panel = document.getElementById(`details-${stopNum}`);
+  const btn = panel.previousElementSibling;
+  panel.classList.toggle('open');
+  btn.textContent = panel.classList.contains('open') ? '− Hide details' : '+ More details';
+}
+
+function setRating(stopNum, val) {
+  ratings[stopNum] = val;
+  const stars = document.querySelectorAll(`.stars[data-stop="${stopNum}"] .star`);
+  stars.forEach(s => {
+    s.classList.toggle('active', parseInt(s.dataset.val) <= val);
+  });
+}
+
+function updateNote(stopNum, field, val) {
+  notes[stopNum][field] = val;
+}
+
+function generateSummary() {
+  let txt = `SASHA & KELLEY'S TOUR NOTES — Saturday, May 9, 2026\n`;
+  txt += `Story House Real Estate · with Sasha Tripp\n`;
+  txt += `${'='.repeat(50)}\n\n`;
+
+  homes.forEach(h => {
+    const r = ratings[h.stop];
+    const stars = r > 0 ? '★'.repeat(r) + '☆'.repeat(5-r) : '(not rated)';
+    txt += `STOP ${h.stop}: ${h.address}\n`;
+    txt += `${h.price} · ${h.beds}BR/${h.baths}BA · ${h.dom} days on market · MLS #${h.mls}\n`;
+    txt += `Rating: ${stars}\n`;
+    if (notes[h.stop].pros) txt += `Pros: ${notes[h.stop].pros}\n`;
+    if (notes[h.stop].cons) txt += `Cons: ${notes[h.stop].cons}\n`;
+    txt += '\n';
+  });
+
+  const ranked = homes
+    .map(h => ({...h, rating: ratings[h.stop]}))
+    .filter(h => h.rating > 0)
+    .sort((a,b) => b.rating - a.rating);
+  if (ranked.length > 0) {
+    txt += `${'─'.repeat(50)}\nTOP PICKS (by rating):\n`;
+    ranked.slice(0,3).forEach((h,i) => {
+      txt += `${i+1}. ${h.address} — ${'★'.repeat(h.rating)}\n`;
+    });
+  }
+
+  document.getElementById('summaryText').value = txt;
+  document.getElementById('copyOutput').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeSummary() {
+  document.getElementById('copyOutput').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function copyToClipboard() {
+  const ta = document.getElementById('summaryText');
+  ta.select();
+  document.execCommand('copy');
+  alert('Copied! Now paste it into an email or text to yourself.');
+}
+</script>
+
+</body>
+</html>
