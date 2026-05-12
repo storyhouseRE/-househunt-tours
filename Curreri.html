@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jean Curreri's Home Tour — May 12, 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root {
+    --charcoal: #343F55;
+    --slate: #64778E;
+    --gray: #D1D1D1;
+    --rose: #B86B8E;
+    --rose-soft: #D9B0C0;
+    --cream: #FAF8F5;
+    --good: #4F7A5C;
+    --serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--serif);
+    color: var(--charcoal);
+    background: var(--cream);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .header {
+    background: #FFFFFF;
+    border-bottom: 4px solid var(--rose);
+    padding: 28px 24px 24px;
+    text-align: center;
+  }
+  .logo-wrap {
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80px;
+  }
+  .logo-wrap img { max-width: 360px; max-height: 135px; height: auto; }
+  .logo-fallback {
+    font-family: var(--sans);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--slate);
+    font-size: 18px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(28px, 4.5vw, 44px);
+    color: var(--charcoal);
+    margin: 12px 0 6px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .subhead {
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--slate);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+  .welcome {
+    background: #FFFFFF;
+    border-left: 4px solid var(--rose);
+    padding: 22px 26px;
+    margin-bottom: 28px;
+    border-radius: 2px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .welcome h2 {
+    font-family: var(--serif);
+    margin: 0 0 8px;
+    font-size: 22px;
+    color: var(--charcoal);
+    font-weight: 600;
+  }
+  .welcome p { margin: 0; color: var(--charcoal); font-size: 15px; }
+  .map-section {
+    background: #FFFFFF;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 36px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    border: 1px solid #ECE6E0;
+  }
+  .map-header {
+    background: var(--charcoal);
+    color: #FFFFFF;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .map-header h3 {
+    font-family: var(--sans);
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .map-header a {
+    font-family: var(--sans);
+    color: #FFFFFF;
+    background: var(--rose);
+    padding: 8px 14px;
+    border-radius: 3px;
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .map-header a:hover { background: #A35F7F; }
+  #tour-map { height: 460px; width: 100%; }
+  .leaflet-marker-pin {
+    background: var(--rose);
+    color: #FFFFFF;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 14px;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .section-label {
+    font-family: var(--sans);
+    color: var(--slate);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 0 0 14px;
+    font-weight: 600;
+  }
+  .stop-card {
+    background: #FFFFFF;
+    border-radius: 4px;
+    margin-bottom: 22px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    border: 1px solid #ECE6E0;
+  }
+  .stop-header {
+    background: var(--charcoal);
+    color: #FFFFFF;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .stop-num {
+    background: var(--rose);
+    color: #FFFFFF;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .stop-header-text { flex: 1; min-width: 0; }
+  .stop-window {
+    font-family: var(--sans);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--rose-soft);
+    margin-bottom: 2px;
+  }
+  .stop-addr {
+    font-family: var(--serif);
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .stop-body { padding: 22px; }
+  .specs-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 14px 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #EEE7E0;
+    margin-bottom: 18px;
+  }
+  .stat { display: flex; flex-direction: column; }
+  .stat-label {
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin-bottom: 4px;
+  }
+  .stat-val {
+    font-family: var(--serif);
+    font-size: 16px;
+    color: var(--charcoal);
+    font-weight: 600;
+  }
+  .pricing-block {
+    background: var(--cream);
+    border-left: 3px solid var(--rose);
+    padding: 14px 18px;
+    border-radius: 2px;
+    margin-bottom: 18px;
+  }
+  .pricing-label {
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--rose);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px 22px;
+  }
+  .pricing-grid .stat-val { font-size: 15px; }
+  .stat-val.warn { color: var(--rose); font-weight: 700; }
+  .stat-val.good { color: var(--good); font-weight: 700; }
+  .toggle-btn {
+    background: none;
+    border: 1px solid var(--gray);
+    color: var(--slate);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 3px;
+    cursor: pointer;
+    margin-bottom: 16px;
+    transition: all 0.15s;
+  }
+  .toggle-btn:hover { background: var(--cream); border-color: var(--slate); }
+  .details-panel {
+    display: none;
+    background: #FAF8F5;
+    border: 1px solid #EEE7E0;
+    padding: 18px 20px;
+    border-radius: 3px;
+    margin-bottom: 18px;
+  }
+  .details-panel.open { display: block; }
+  .details-panel h4 {
+    font-family: var(--sans);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin: 14px 0 6px;
+    font-weight: 600;
+  }
+  .details-panel h4:first-child { margin-top: 0; }
+  .details-panel p { margin: 0 0 4px; font-size: 14px; color: var(--charcoal); }
+  .pricing-context {
+    background: #FFF;
+    border-left: 3px solid var(--rose-soft);
+    padding: 12px 14px;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .pros-cons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .pros-cons label {
+    font-family: var(--sans);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate);
+    font-weight: 600;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .pros-cons textarea {
+    width: 100%;
+    min-height: 78px;
+    padding: 10px 12px;
+    border: 1px solid #DCD3CB;
+    border-radius: 3px;
+    font-family: var(--serif);
+    font-size: 14px;
+    color: var(--charcoal);
+    background: #FFFFFF;
+    resize: vertical;
+  }
+  .pros-cons textarea:focus { outline: 2px solid var(--rose-soft); border-color: var(--rose); }
+  .rating-row { display: flex; align-items: center; gap: 12px; }
+  .rating-row label {
+    font-family: var(--sans);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate);
+    font-weight: 600;
+  }
+  .stars { display: flex; gap: 4px; }
+  .star {
+    cursor: pointer;
+    font-size: 26px;
+    color: var(--gray);
+    user-select: none;
+    transition: color 0.1s;
+  }
+  .star.active { color: var(--rose); }
+  .star:hover { color: var(--rose-soft); }
+  .sticky-bar {
+    position: sticky;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(6px);
+    border-top: 1px solid #ECE6E0;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+    z-index: 50;
+  }
+  .btn {
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 10px 20px;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--rose); color: #FFFFFF; border-color: var(--rose); }
+  .btn-primary:hover { background: #A35F7F; border-color: #A35F7F; }
+  .btn-outline { background: #FFFFFF; color: var(--charcoal); border-color: var(--gray); }
+  .btn-outline:hover { background: var(--cream); border-color: var(--slate); }
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(52, 63, 85, 0.55);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #FFFFFF;
+    border-radius: 4px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .modal-header {
+    padding: 18px 22px;
+    border-bottom: 1px solid #ECE6E0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 20px;
+    color: var(--charcoal);
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--slate);
+    line-height: 1;
+  }
+  .modal-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+  .modal-body textarea {
+    width: 100%;
+    min-height: 320px;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    padding: 12px;
+    border: 1px solid #DCD3CB;
+    border-radius: 3px;
+    background: var(--cream);
+    color: var(--charcoal);
+    resize: vertical;
+  }
+  .modal-footer {
+    padding: 14px 22px;
+    border-top: 1px solid #ECE6E0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .page-footer {
+    text-align: center;
+    padding: 30px 20px;
+    background: var(--charcoal);
+    color: #FFFFFF;
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .area-flag {
+    background: var(--rose-soft);
+    color: var(--charcoal);
+    padding: 14px 20px;
+    border-radius: 3px;
+    margin: 22px 0;
+    font-family: var(--serif);
+    font-size: 14px;
+    text-align: center;
+    border: 1px dashed var(--rose);
+  }
+  @media print {
+    .sticky-bar, .toggle-btn, .map-section { display: none; }
+    .stop-card { break-inside: avoid; box-shadow: none; border: 1px solid #999; }
+    .details-panel { display: block !important; background: #FFF; border: 1px solid #DDD; }
+    .pros-cons textarea { border: 1px solid #999; min-height: 60px; }
+  }
+  @media (max-width: 600px) {
+    .pros-cons { grid-template-columns: 1fr; }
+    .stop-addr { font-size: 17px; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo-wrap">
+    <img src="https://cdn1.brivityidx.com/assets/images/agent-photos/1/3/8/13862763/23116_ba9cd3b96f6489c3.png"
+         alt="Story House Real Estate"
+         onerror="this.style.display='none'; this.parentNode.innerHTML='<span class=\'logo-fallback\'>STORY HOUSE REAL ESTATE</span>';" />
+  </div>
+  <h1>Jean Curreri's Home Tour</h1>
+  <div class="subhead">Tuesday, May 12, 2026 · 2 homes in Esmont · with Aaron Howell</div>
+</header>
+
+<div class="container">
+
+  <div class="welcome">
+    <h2>Welcome to your tour day, Jean!</h2>
+    <p>Two homes in the Esmont area today — both vacant and easy to walk through at your pace. Each card below has the full property details, neighborhood notes, and a place to track what you like and what you're not sure about. Tap "More details" for the full picture, give each home a star rating, and at the end hit "Copy My Notes" to send yourself a summary.</p>
+  </div>
+
+  <div class="map-section">
+    <div class="map-header">
+      <h3>Your Driving Route — 2 stops</h3>
+      <a href="https://www.google.com/maps/dir/7569+Porters+Rd,+Esmont,+VA+22937/2860+King+Solomons+Ln,+Esmont,+VA+22937"
+         target="_blank" rel="noopener">Open driving directions →</a>
+    </div>
+    <div id="tour-map"></div>
+  </div>
+
+  <p class="section-label">Tour Stops in Order</p>
+
+  <div id="stops"></div>
+
+  <div class="area-flag">
+    🌳 Both homes are in the Esmont/Porters Road area of south Albemarle — quiet, rural, with strong outdoor and acreage appeal
+  </div>
+
+</div>
+
+<div class="sticky-bar">
+  <button class="btn btn-primary" onclick="openSummary()">📋 Copy My Notes</button>
+  <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
+</div>
+
+<div class="modal-backdrop" id="summary-modal" onclick="if(event.target===this)closeSummary()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Jean's Tour Notes</h3>
+      <button class="modal-close" onclick="closeSummary()" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--slate);margin:0 0 10px;">Copy this and paste into a text or email to yourself.</p>
+      <textarea id="summary-text" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeSummary()">Close</button>
+      <button class="btn btn-primary" onclick="copySummary()">Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<footer class="page-footer">
+  Story House Real Estate · Generated by Story House Custom Tour Planner<br/>
+  2110 Ivy Road · Charlottesville, VA 22903
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const STOPS = [
+  {
+    n: 1, window: "12:45–1:15 PM", arrival: "1:00 PM",
+    addr: "7569 Porters Rd",
+    fullAddr: "7569 Porters Rd, Esmont, VA 22937",
+    lat: 37.7595, lng: -78.5638,
+    mls: "672461",
+    lp: 299000, lpDisplay: "$299,000 (was $312,000)",
+    beds: 3, baths: "2", sqft: "1,152", yr: 1942, lot: "1.00 ac",
+    subdivision: "Esmont (no subdivision)",
+    elem: "Scottsville", middle: "Walton", high: "Monticello",
+    dom: 117,
+    assessed: 152908, assessedYear: 2025,
+    taxes: 1367, effTaxRate: 0.46,
+    occupancy: "Vacant",
+    publicRemarks: "Beautifully updated 3-bedroom, 2-bath cozy bungalow ideally located in the heart of Esmont, just steps from Simpson Park and the Yancey School Community Center. Classic charm with modern updates. Contemporary kitchen with butcher block countertops, farmhouse sink, and new appliances. Remodeled bathrooms. Oversized rear deck for entertaining, relaxing, or dining outdoors, overlooking a spacious backyard.",
+    features: "1942 bungalow, fully updated. Butcher block countertops, farmhouse sink, new appliances, remodeled bathrooms, oversized rear deck. Heat pump + mini split for AC. Asbestos siding (typical for era — no concern unless disturbed). No basement, no garage. Well + septic. Garden spot noted on MLS.",
+    neighborhood: "Esmont, south Albemarle. Walking distance to Simpson Park and the Yancey School Community Center. ~25 minutes south of Charlottesville. Schools: Scottsville Elementary, Walton Middle, Monticello High.",
+    pricingContext: "Listed at $299K — reduced from $312K. The 2025 Albemarle tax-assessed value is $152,908, which is well below list. This is common for rural Esmont — assessments often lag behind actual market values significantly. The renovations also wouldn't yet be reflected in the assessment. Effective tax rate is just 0.46% — taxes here are very low.",
+    appreciationContext: "⚠️ 117 days on market — has been sitting. Originally listed at $312,000, now $299,000 (about a $13K reduction). Likely room to negotiate further if you're interested.",
+    important: "🚨 Home is WINTERIZED — please don't run any water at sinks, toilets, or showers during the showing. Aaron will explain when you arrive."
+  },
+  {
+    n: 2, window: "1:19–1:49 PM", arrival: "1:34 PM",
+    addr: "2860 King Solomons Ln",
+    fullAddr: "2860 King Solomons Ln, Esmont, VA 22937",
+    lat: 37.7642, lng: -78.5715,
+    mls: "676244",
+    lp: 329000, lpDisplay: "$329,000",
+    beds: 3, baths: "2", sqft: "2,496", yr: 1950, lot: "2.33 ac",
+    subdivision: "Porters",
+    elem: "Scottsville", middle: "Walton", high: "Monticello",
+    dom: 18,
+    assessed: 154600, assessedYear: 2025,
+    taxes: 1382, effTaxRate: 0.42,
+    occupancy: "Vacant",
+    publicRemarks: "Thoughtfully renovated Cape Cod, nestled on 2.33 private acres in the heart of Esmont. Move-in-ready home that blends classic charm with modern updates. Fresh paint and original hardwood flooring throughout. Main level hosts a primary bedroom with updated en-suite bathroom. Two additional bedrooms upstairs offer versatile space. Enjoy morning coffee on the screened-in porch. The unfinished walk-out basement is a blank canvas for a workshop, storage, or future expansion. 8 minutes from the Scottsville Shopping Center.",
+    features: "1.5-story Cape Cod, 2,496 sqft above grade + 832 sqft unfinished walk-out basement (= 3,328 total). Renovated main-level primary suite. Original hardwood floors. Screened-in porch. Central heat + central AC. Well + septic. Appliances convey: washer/dryer, dishwasher, microwave hood, electric range, refrigerator.",
+    neighborhood: "Esmont — Porters subdivision. 2.33 private acres. 8 minutes to Scottsville Shopping Center, ~25 minutes to Charlottesville. Schools: Scottsville Elementary, Walton Middle, Monticello High.",
+    pricingContext: "Listed at $329K. The 2025 Albemarle tax-assessed value is $154,600 — again, much lower than list price, but this is normal in rural Albemarle where assessments often lag the actual market. The 832 sqft unfinished walk-out basement is meaningful upside if you ever want to finish it. Effective tax rate is just 0.42% — very low annual taxes.",
+    appreciationContext: "Only 18 days on market — fresh listing at original asking price.",
+    important: "📋 Note: 1950 build means Lead-Based Paint Disclosure is required with any offer (standard for pre-1978 homes). Seller is an LLC (Bis Ventures) — likely a flip or investor sale, so worth a careful inspection."
+  }
+];
+
+const stopsContainer = document.getElementById('stops');
+STOPS.forEach((s, i) => {
+  const card = document.createElement('div');
+  card.className = 'stop-card';
+  const domClass = s.dom > 90 ? 'warn' : '';
+  
+  card.innerHTML = `
+    <div class="stop-header">
+      <div class="stop-num">${s.n}</div>
+      <div class="stop-header-text">
+        <div class="stop-window">Stop ${s.n} · ${s.window}</div>
+        <div class="stop-addr">${s.addr}</div>
+      </div>
+    </div>
+    <div class="stop-body">
+      <div class="specs-row">
+        <div class="stat"><span class="stat-label">Beds / Baths</span><span class="stat-val">${s.beds} / ${s.baths}</span></div>
+        <div class="stat"><span class="stat-label">Sq Ft</span><span class="stat-val">${s.sqft}</span></div>
+        <div class="stat"><span class="stat-label">Year Built</span><span class="stat-val">${s.yr}</span></div>
+        <div class="stat"><span class="stat-label">Lot</span><span class="stat-val">${s.lot}</span></div>
+        <div class="stat"><span class="stat-label">MLS #</span><span class="stat-val">${s.mls}</span></div>
+      </div>
+      
+      <div class="pricing-block">
+        <div class="pricing-label">Pricing Data</div>
+        <div class="pricing-grid">
+          <div class="stat"><span class="stat-label">List Price</span><span class="stat-val">${s.lpDisplay}</span></div>
+          <div class="stat"><span class="stat-label">Assessed (${s.assessedYear})</span><span class="stat-val">$${s.assessed.toLocaleString()}</span></div>
+          <div class="stat"><span class="stat-label">Days on Market</span><span class="stat-val ${domClass}">${s.dom}${s.dom > 90 ? ' ⚠' : ''}</span></div>
+          <div class="stat"><span class="stat-label">Annual Taxes</span><span class="stat-val">$${s.taxes.toLocaleString()}</span></div>
+          <div class="stat"><span class="stat-label">Eff. Tax Rate</span><span class="stat-val">${s.effTaxRate.toFixed(2)}%</span></div>
+        </div>
+      </div>
+      
+      <button class="toggle-btn" onclick="toggleDetails(${i})">More details ▾</button>
+      
+      <div class="details-panel" id="details-${i}">
+        <h4>Public Remarks</h4>
+        <p>${s.publicRemarks}</p>
+        
+        <h4>Features &amp; Condition</h4>
+        <p>${s.features}</p>
+        
+        <h4>Neighborhood</h4>
+        <p>${s.neighborhood}</p>
+        
+        <h4>Schools</h4>
+        <p>Elementary: ${s.elem} · Middle: ${s.middle} · High: ${s.high}</p>
+        
+        <h4>Pricing &amp; Tax Context</h4>
+        <div class="pricing-context">
+          ${s.pricingContext}<br/><br/>
+          <strong>Market activity:</strong> ${s.appreciationContext}
+        </div>
+        
+        <h4>Important Notes</h4>
+        <p style="background:#FFF;border-left:3px solid var(--rose);padding:10px 14px;font-size:13px;">${s.important}</p>
+        
+        <p style="margin-top:14px;font-size:12px;color:var(--slate);font-style:italic;">
+          Note: Assessed values back-calculated from 2025 annual taxes at Albemarle County rate of $0.894/$100. For exact assessment data, your agent can verify via Albemarle County GIS by parcel ID.
+        </p>
+      </div>
+      
+      <div class="pros-cons">
+        <div>
+          <label for="pros-${i}">What I Liked</label>
+          <textarea id="pros-${i}" placeholder="What stood out about this home..."></textarea>
+        </div>
+        <div>
+          <label for="cons-${i}">What Concerned Me</label>
+          <textarea id="cons-${i}" placeholder="Concerns, deal-breakers, things to verify..."></textarea>
+        </div>
+      </div>
+      
+      <div class="rating-row">
+        <label>My Rating</label>
+        <div class="stars" data-stop="${i}">
+          ${[1,2,3,4,5].map(n => `<span class="star" data-val="${n}" onclick="setRating(${i}, ${n})">★</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  stopsContainer.appendChild(card);
+});
+
+const ratings = Array(STOPS.length).fill(0);
+
+function toggleDetails(i) {
+  const el = document.getElementById('details-' + i);
+  el.classList.toggle('open');
+  const btn = el.previousElementSibling;
+  btn.textContent = el.classList.contains('open') ? 'Hide details ▴' : 'More details ▾';
+}
+
+function setRating(stopIdx, val) {
+  ratings[stopIdx] = val;
+  const stars = document.querySelectorAll(`.stars[data-stop="${stopIdx}"] .star`);
+  stars.forEach((s, j) => s.classList.toggle('active', j < val));
+}
+
+const map = L.map('tour-map', { scrollWheelZoom: false });
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors',
+  maxZoom: 19
+}).addTo(map);
+
+const latLngs = [];
+STOPS.forEach((s, i) => {
+  const ll = [s.lat, s.lng];
+  latLngs.push(ll);
+  const icon = L.divIcon({
+    className: 'leaflet-marker-pin',
+    html: '<div class="leaflet-marker-pin">' + s.n + '</div>',
+    iconSize: [32, 32],
+    iconAnchor: [16, 16]
+  });
+  const marker = L.marker(ll, { icon }).addTo(map);
+  marker.bindTooltip(`Stop ${s.n}: ${s.addr}`, { direction: 'top', offset: [0, -10] });
+  marker.bindPopup(`
+    <div style="font-family: -apple-system, sans-serif; min-width: 180px;">
+      <div style="background:#B86B8E;color:#FFF;padding:4px 8px;border-radius:2px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;display:inline-block;margin-bottom:6px;">Stop ${s.n} · ${s.window}</div>
+      <div style="font-weight:600;font-size:14px;color:#343F55;margin-bottom:4px;">${s.addr}</div>
+      <div style="font-size:12px;color:#64778E;line-height:1.5;">
+        ${s.lpDisplay} · ${s.beds}br/${s.baths}ba<br/>
+        ${s.sqft} sqft · Built ${s.yr}<br/>
+        ${s.dom} days on market
+      </div>
+    </div>
+  `);
+});
+
+L.polyline(latLngs, {
+  color: '#B86B8E',
+  weight: 3,
+  dashArray: '6, 8',
+  opacity: 0.85
+}).addTo(map);
+
+map.fitBounds(L.latLngBounds(latLngs), { padding: [60, 60] });
+
+function buildSummary() {
+  let lines = [];
+  lines.push("JEAN'S HOME TOUR NOTES");
+  lines.push("Tuesday, May 12, 2026 · with Aaron Howell / Story House");
+  lines.push("=".repeat(56));
+  lines.push("");
+  const ranked = STOPS.map((s, i) => ({ ...s, rating: ratings[i], idx: i }))
+    .filter(x => x.rating > 0)
+    .sort((a, b) => b.rating - a.rating);
+  if (ranked.length > 0) {
+    lines.push("MY TOP PICKS (by rating):");
+    ranked.forEach((s, n) => {
+      lines.push(`  ${n+1}. ${s.addr} — ${'★'.repeat(s.rating)}${'☆'.repeat(5-s.rating)} (${s.lpDisplay})`);
+    });
+    lines.push("");
+  }
+  STOPS.forEach((s, i) => {
+    lines.push(`STOP ${s.n}: ${s.addr.toUpperCase()}`);
+    lines.push("-".repeat(56));
+    lines.push(`Price: ${s.lpDisplay} · ${s.beds}br/${s.baths}ba · ${s.sqft} sqft · ${s.yr} · ${s.lot}`);
+    lines.push(`MLS #${s.mls} · ${s.dom} days on market`);
+    lines.push(`Rating: ${ratings[i] > 0 ? '★'.repeat(ratings[i]) + '☆'.repeat(5-ratings[i]) : '(not rated)'}`);
+    const pros = (document.getElementById('pros-' + i).value || '').trim();
+    const cons = (document.getElementById('cons-' + i).value || '').trim();
+    if (pros) lines.push(`Liked: ${pros}`);
+    if (cons) lines.push(`Concerns: ${cons}`);
+    lines.push("");
+  });
+  lines.push("=".repeat(56));
+  lines.push("Story House Real Estate · 2110 Ivy Road · Charlottesville, VA 22903");
+  return lines.join("\n");
+}
+
+function openSummary() {
+  document.getElementById('summary-text').value = buildSummary();
+  document.getElementById('summary-modal').classList.add('open');
+}
+function closeSummary() {
+  document.getElementById('summary-modal').classList.remove('open');
+}
+function copySummary() {
+  const ta = document.getElementById('summary-text');
+  ta.select();
+  try {
+    document.execCommand('copy');
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  } catch (e) {
+    alert('Press Ctrl+C / ⌘+C to copy');
+  }
+}
+</script>
+
+</body>
+</html>
